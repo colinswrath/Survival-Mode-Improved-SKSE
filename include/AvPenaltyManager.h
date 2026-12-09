@@ -197,8 +197,8 @@ private:
         auto penPerc = 0.0f;
 
         if (util->handleInjuries && util->BnBInjury1) {
-            if ((util->MAG_InjuriesAndRest->value && util->MAG_InjuriesSMOnly->value == 0)
-                || ((util->MAG_InjuriesSMOnly->value == 0) && (util->MAG_InjuriesAndRest->value > 0) && util->IsSurvivalEnabled()))
+            if (util->MAG_InjuriesAndRest->value > 0 &&
+                (util->MAG_InjuriesSMOnly->value == 1 || util->IsSurvivalEnabled()))
             {
                 if (Utility::GetPlayer()->HasSpell(util->BnBInjury1)) {
                     penPerc += util->injury1AVPercent;
