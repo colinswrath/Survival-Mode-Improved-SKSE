@@ -3,6 +3,7 @@
 #include "Settings/FormLoader.h"
 #include "Serialization.h"
 #include "Settings/Settings.h"
+#include "Settings/CustomNeed.h"
 #include "PapyrusAPI/PapyrusAPI.h"
 #include "AvPenaltyManager.h"
 #include "SMI_API.h"
@@ -25,6 +26,7 @@ void InitListener(SKSE::MessagingInterface::Message* a_msg)
         GlobalUpdater::LoadBindings();
         GlobalUpdater::CacheGlobals();
 		Settings::LoadSettings();
+		CustomNeed::GetSingleton()->LoadCustomNeedForms();
         Events::Register();
         AvPenaltyManager::GetSingleton()->InitializeHandlers();
 		break;
