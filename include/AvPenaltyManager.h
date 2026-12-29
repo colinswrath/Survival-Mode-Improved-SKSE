@@ -106,7 +106,10 @@ private:
         }
 
         if (continuousMode) {
-            return GetPenaltyPercentAmount(needBase);
+            //In continuous mode Rank6 doubles as the need's impact weight on this AV:
+            //the continuous formula result (0..1) is scaled by it, so 0.0 disables this need for this AV.
+            return GetPenaltyPercentAmount(needBase) *
+                   Settings::GetSingleton()->GetNeedFactor(handlerId, need, static_cast<int>(kPenaltyRankCount));
         }
 
         return Settings::GetSingleton()->GetNeedFactor(handlerId, need, static_cast<int>(needBase->CurrentNeedStage->value) + 1);
