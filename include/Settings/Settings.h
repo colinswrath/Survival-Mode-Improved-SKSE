@@ -1,5 +1,54 @@
+#pragma once
+
 #include <SimpleIni.h>
+#include <array>
 #include <sstream>
+#include <string>
+
+enum class PenaltyHandler
+{
+	Stamina,
+	Health,
+	Magicka
+};
+
+enum class Need
+{
+	Cold,
+	Hunger,
+	Fatigue,
+	Custom
+};
+
+// Rank1..Rank6 map to CurrentNeedStage 0..5 (NeedBase::SetNeedStage); Rank1 is index 0.
+constexpr std::size_t kPenaltyRankCount = 6;
+
+// One need's per-rank magnitudes for one handler; the handler total is the sum of its needs' ranks.
+struct NeedPenaltyFactors
+{
+	std::array<float, kPenaltyRankCount> ranks{};
+};
+
+// One actor value's four factors, indexed by Need.
+struct HandlerPenaltyConfig
+{
+	std::array<NeedPenaltyFactors, 4> needs{};
+};
+
+// The Custom need's shared half: which plugin the rank spells come from, and which spell marks which rank.
+// spellFormIDs[i] == 0 means "rank not defined".
+struct CustomNeedSpec
+{
+	std::string pluginName;
+	std::array<RE::FormID, kPenaltyRankCount> spellFormIDs{};
+};
+
+struct PenaltyConfig
+{
+	bool continuous = true;
+	std::array<HandlerPenaltyConfig, 3> handlers{};
+	CustomNeedSpec custom;
+};
 
 class Settings
 {
@@ -38,9 +87,76 @@ public:
 		util->vampireHunger = ini.GetBoolValue("General", "bVampireHungerEnabled", true);
 		util->vampireExhaustion = ini.GetBoolValue("General", "bVampireExhaustionEnabled", true);
 
-        util->injury1AVPercent = static_cast<float>(ini.GetDoubleValue("", "fInjury1AVPercent", 0.10));
-        util->injury2AVPercent = static_cast<float>(ini.GetDoubleValue("", "fInjury2AVPercent", 0.25));
-        util->injury3AVPercent = static_cast<float>(ini.GetDoubleValue("", "fInjury3AVPercent", 0.50));
+		settings->penalty.continuous = ini.GetBoolValue("General", "bContinuousPenalties", true);
+
+		logger::info("Loading stamina penalties");
+
+		auto& staminaCfg = settings->penalty.handlers[static_cast<std::size_t>(PenaltyHandler::Stamina)];
+		staminaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[2] = ReadPenaltyFactor(ini, "Stamina", "ColdNeedRank3");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[3] = ReadPenaltyFactor(ini, "Stamina", "ColdNeedRank4");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[4] = ReadPenaltyFactor(ini, "Stamina", "ColdNeedRank5");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[5] = ReadPenaltyFactor(ini, "Stamina", "ColdNeedRank6");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[2] = ReadPenaltyFactor(ini, "Stamina", "HungerNeedRank3");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[3] = ReadPenaltyFactor(ini, "Stamina", "HungerNeedRank4");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[4] = ReadPenaltyFactor(ini, "Stamina", "HungerNeedRank5");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[5] = ReadPenaltyFactor(ini, "Stamina", "HungerNeedRank6");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[2] = ReadPenaltyFactor(ini, "Stamina", "FatigueNeedRank3");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[3] = ReadPenaltyFactor(ini, "Stamina", "FatigueNeedRank4");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[4] = ReadPenaltyFactor(ini, "Stamina", "FatigueNeedRank5");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[5] = ReadPenaltyFactor(ini, "Stamina", "FatigueNeedRank6");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[2] = ReadPenaltyFactor(ini, "Stamina", "CustomNeedRank3");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[3] = ReadPenaltyFactor(ini, "Stamina", "CustomNeedRank4");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[4] = ReadPenaltyFactor(ini, "Stamina", "CustomNeedRank5");
+		staminaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[5] = ReadPenaltyFactor(ini, "Stamina", "CustomNeedRank6");
+
+		logger::info("Loading health penalties");
+
+		auto& healthCfg = settings->penalty.handlers[static_cast<std::size_t>(PenaltyHandler::Health)];
+		healthCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[2] = ReadPenaltyFactor(ini, "Health", "ColdNeedRank3");
+		healthCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[3] = ReadPenaltyFactor(ini, "Health", "ColdNeedRank4");
+		healthCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[4] = ReadPenaltyFactor(ini, "Health", "ColdNeedRank5");
+		healthCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[5] = ReadPenaltyFactor(ini, "Health", "ColdNeedRank6");
+		healthCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[2] = ReadPenaltyFactor(ini, "Health", "HungerNeedRank3");
+		healthCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[3] = ReadPenaltyFactor(ini, "Health", "HungerNeedRank4");
+		healthCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[4] = ReadPenaltyFactor(ini, "Health", "HungerNeedRank5");
+		healthCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[5] = ReadPenaltyFactor(ini, "Health", "HungerNeedRank6");
+		healthCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[2] = ReadPenaltyFactor(ini, "Health", "FatigueNeedRank3");
+		healthCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[3] = ReadPenaltyFactor(ini, "Health", "FatigueNeedRank4");
+		healthCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[4] = ReadPenaltyFactor(ini, "Health", "FatigueNeedRank5");
+		healthCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[5] = ReadPenaltyFactor(ini, "Health", "FatigueNeedRank6");
+		healthCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[2] = ReadPenaltyFactor(ini, "Health", "CustomNeedRank3");
+		healthCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[3] = ReadPenaltyFactor(ini, "Health", "CustomNeedRank4");
+		healthCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[4] = ReadPenaltyFactor(ini, "Health", "CustomNeedRank5");
+		healthCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[5] = ReadPenaltyFactor(ini, "Health", "CustomNeedRank6");
+
+		logger::info("Loading magicka penalties");
+
+		auto& magickaCfg = settings->penalty.handlers[static_cast<std::size_t>(PenaltyHandler::Magicka)];
+		magickaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[2] = ReadPenaltyFactor(ini, "Magicka", "ColdNeedRank3");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[3] = ReadPenaltyFactor(ini, "Magicka", "ColdNeedRank4");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[4] = ReadPenaltyFactor(ini, "Magicka", "ColdNeedRank5");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Cold)].ranks[5] = ReadPenaltyFactor(ini, "Magicka", "ColdNeedRank6");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[2] = ReadPenaltyFactor(ini, "Magicka", "HungerNeedRank3");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[3] = ReadPenaltyFactor(ini, "Magicka", "HungerNeedRank4");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[4] = ReadPenaltyFactor(ini, "Magicka", "HungerNeedRank5");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Hunger)].ranks[5] = ReadPenaltyFactor(ini, "Magicka", "HungerNeedRank6");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[2] = ReadPenaltyFactor(ini, "Magicka", "FatigueNeedRank3");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[3] = ReadPenaltyFactor(ini, "Magicka", "FatigueNeedRank4");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[4] = ReadPenaltyFactor(ini, "Magicka", "FatigueNeedRank5");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Fatigue)].ranks[5] = ReadPenaltyFactor(ini, "Magicka", "FatigueNeedRank6");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[2] = ReadPenaltyFactor(ini, "Magicka", "CustomNeedRank3");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[3] = ReadPenaltyFactor(ini, "Magicka", "CustomNeedRank4");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[4] = ReadPenaltyFactor(ini, "Magicka", "CustomNeedRank5");
+		magickaCfg.needs[static_cast<std::size_t>(Need::Custom)].ranks[5] = ReadPenaltyFactor(ini, "Magicka", "CustomNeedRank6");
+
+		logger::info("Loading custom need");
+
+		auto& custom = settings->penalty.custom;
+		custom.pluginName = ini.GetValue("Custom Need", "sCustomNeedPlugin", "");
+		custom.spellFormIDs[2] = ReadCustomNeedFormID(ini, "Custom Need", "CustomNeedRank3FormID");
+		custom.spellFormIDs[3] = ReadCustomNeedFormID(ini, "Custom Need", "CustomNeedRank4FormID");
+		custom.spellFormIDs[4] = ReadCustomNeedFormID(ini, "Custom Need", "CustomNeedRank5FormID");
+		custom.spellFormIDs[5] = ReadCustomNeedFormID(ini, "Custom Need", "CustomNeedRank6FormID");
 
 		logger::info("Loading season mults");
 
@@ -116,4 +232,45 @@ public:
 
 		logger::info("Settings loaded");		
 	}
+
+	bool UsesContinuousFormula() const
+	{
+		return penalty.continuous;
+	}
+
+	// 1-based rank; any rank outside 1..kPenaltyRankCount returns 0.0f.
+	float GetNeedFactor(PenaltyHandler handler, Need need, int rank) const
+	{
+		if (rank < 1 || rank > static_cast<int>(kPenaltyRankCount)) {
+			return 0.0f;
+		}
+		return penalty.handlers[static_cast<std::size_t>(handler)].needs[static_cast<std::size_t>(need)].ranks[static_cast<std::size_t>(rank) - 1];
+	}
+
+	const CustomNeedSpec& GetCustomNeedSpec() const
+	{
+		return penalty.custom;
+	}
+
+private:
+	static float ReadPenaltyFactor(CSimpleIniA& ini, const char* section, const char* key)
+	{
+		return std::clamp(std::stof(ini.GetValue(section, key, "0.0")), 0.0f, 1.0f);
+	}
+
+	// Stores the parsed ID only; no data-handler lookup happens here. Empty means "rank not defined".
+	static RE::FormID ReadCustomNeedFormID(CSimpleIniA& ini, const char* section, const char* key)
+	{
+		const char* value = ini.GetValue(section, key, "");
+		if (value == nullptr || value[0] == '\0') {
+			return RE::FormID(0);
+		}
+		std::string text(value);
+		if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X')) {
+			text.erase(0, 2);
+		}
+		return static_cast<RE::FormID>(std::stoul(text, nullptr, 16));
+	}
+
+	PenaltyConfig penalty{};
 };

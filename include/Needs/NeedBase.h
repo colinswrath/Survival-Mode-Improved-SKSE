@@ -53,8 +53,6 @@ public:
 	RE::ActorValue NeedPenaltyAV;
 	RE::TESGlobal* NeedPenaltyUIGlobal;
 
-	RE::TESGlobal* NeedAvPenDisabled;
-
 	std::mutex update_mutex;
 
 	/// <summary>

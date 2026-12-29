@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utility.h"
+#include "Settings/CustomNeed.h"
 
 struct AvPenaltyHandler
 {
@@ -8,7 +9,6 @@ struct AvPenaltyHandler
     RE::ActorValue         trackedAV;
     RE::ActorValue         affectedAV;
     RE::TESGlobal*         uiGlobal;
-    NeedBase*              associatedNeed{ nullptr }; //For non starfrost AV Penalties
 };
 
 class AvPenaltyManager
@@ -26,79 +26,16 @@ public:
 
     void InitializeHandlers()
     {
-        auto util = Utility::GetSingleton();
+        continuousMode = Settings::GetSingleton()->UsesContinuousFormula();
 
-        //If old starfrost, hunger does not effect AVs
-        // if new starfrost, exhaustion/hunger effect stamina and magicka
+        staminaHandler = { [this] { return EvaluateHandlerPenalties(PenaltyHandler::Stamina); },
+                           RE::ActorValue::kVariable02, RE::ActorValue::kStamina, StaminaUIGlobal };
 
-        //If starfrost
-        if (util->starfrostInstalled)
-        {
-            if (util->starfrostVer >= ModVersion(2,0,0))
-            {
-                staminaHandler = { [this] { return CalculateStarfrostExhaustionPenPercent() + CalculateStarfrostHungerPenPercent(); }, RE::ActorValue::kVariable02, RE::ActorValue::kStamina,
-                                   StaminaUIGlobal, nullptr };
+        healthHandler = { [this] { return EvaluateHandlerPenalties(PenaltyHandler::Health); },
+                          RE::ActorValue::kVariable04, RE::ActorValue::kHealth, HealthUIGlobal };
 
-                healthHandler  = { [this] {
-                                auto  util = Utility::GetSingleton();
-                                bool  injuries = util->handleInjuries;
-
-                                float pen = CalculateStarfrostColdPenPercent();
-                                if (injuries)
-                                    pen += CalculateHealthPenaltyPercentBladeAndBlunt();
-                                return pen;
-                            },
-                            RE::ActorValue::kVariable04, RE::ActorValue::kHealth, HealthUIGlobal, NeedCold::GetSingleton() };
-
-                magickaHandler = { [this] { return CalculateStarfrostExhaustionPenPercent() + CalculateStarfrostHungerPenPercent(); }, RE::ActorValue::kVariable03, RE::ActorValue::kMagicka, MagickaUIGlobal, nullptr };
-            }
-            else
-            {
-                staminaHandler = { [this] { return CalculateStarfrostExhaustionPenPercent(); }, RE::ActorValue::kVariable02, RE::ActorValue::kStamina, StaminaUIGlobal, nullptr };
-
-                //Optional return for pre 2.0.0 startfrost. This maintains compatibility with old versions of BnB (pre calling SMI's API).
-                // Since starfrost doesnt touch the health bar in pre 2.0.0 versions we can leave it alone when we arent handling injury AV pens here
-                healthHandler = { [this]() -> std::optional<float> {
-                                     auto util = Utility::GetSingleton();
-                                     bool injuries = util->handleInjuries;
-                                     float pen = 0.0f;
-                                     if (injuries)
-                                     {
-                                         pen = CalculateHealthPenaltyPercentBladeAndBlunt();
-                                     }
-                                     else
-                                     {
-                                         return std::nullopt;
-                                     }
-                                     return pen;
-                                 },
-                                  RE::ActorValue::kVariable04, RE::ActorValue::kHealth, HealthUIGlobal, nullptr };
-
-                magickaHandler = { [this] { return CalculateStarfrostExhaustionPenPercent(); }, RE::ActorValue::kVariable03, RE::ActorValue::kMagicka, MagickaUIGlobal, nullptr };
-            }
-        }
-        else
-        {
-            auto hunger    = NeedHunger::GetSingleton();
-            staminaHandler = { [this, hunger] { return GetPenaltyPercentAmount(hunger); }, hunger->NeedPenaltyAV, hunger->ActorValPenaltyAttribute, hunger->NeedPenaltyUIGlobal, hunger };
-
-            auto cold = NeedCold::GetSingleton();
-            healthHandler = {
-                [this, cold] {
-                    float pen = GetPenaltyPercentAmount(cold);
-
-                    auto  util = Utility::GetSingleton();
-                    if (util->handleInjuries) {
-                        pen += CalculateHealthPenaltyPercentBladeAndBlunt();
-                    }
-                    return pen;
-                },
-                cold->NeedPenaltyAV, cold->ActorValPenaltyAttribute, cold->NeedPenaltyUIGlobal, cold };
-
-            auto exhaustion = NeedExhaustion::GetSingleton();
-            magickaHandler  = { [this, exhaustion] { return GetPenaltyPercentAmount(exhaustion); }, exhaustion->NeedPenaltyAV, exhaustion->ActorValPenaltyAttribute,
-                               exhaustion->NeedPenaltyUIGlobal, exhaustion };
-        }
+        magickaHandler  = { [this] { return EvaluateHandlerPenalties(PenaltyHandler::Magicka); },
+                            RE::ActorValue::kVariable03, RE::ActorValue::kMagicka, MagickaUIGlobal };
     }
 
     void UpdateActorValuePenalties()
@@ -116,105 +53,6 @@ public:
     }
 
 private:
-
-#pragma region Starfrost
-
-
-    float CalculateStarfrostHungerPenPercent()
-    {
-        auto hunger = NeedHunger::GetSingleton();
-
-        float hungerStage = hunger->CurrentNeedStage->value;
-        auto  penPerc     = 0.0f;
-
-        if (!hunger->CurrentlyStopped) {
-            if (hungerStage == 3) {
-                penPerc += 0.1f;
-            }
-            else if (hungerStage == 4) {
-                penPerc += 0.25f;
-            }
-            else if (hungerStage >= 5) {
-                penPerc += 0.50f;
-            }
-        }
-
-        return penPerc;
-    }
-
-    float CalculateStarfrostExhaustionPenPercent()
-    {
-        auto exhaustion = NeedExhaustion::GetSingleton();
-        float exhaustionStage = exhaustion->CurrentNeedStage->value;
-        auto  penPerc         = 0.0f;
-
-        if (!exhaustion->CurrentlyStopped) {
-            if (exhaustionStage == 3) {
-                penPerc = 0.1f;
-            }
-            else if (exhaustionStage == 4) {
-                penPerc = 0.25f;
-            }
-            else if (exhaustionStage >= 5) {
-                penPerc = 0.50f;
-            }
-        }
-
-        return penPerc;
-    }
-
-    float CalculateStarfrostColdPenPercent()
-    {
-        auto cold = NeedCold::GetSingleton();
-
-        auto penPerc = 0.0f;
-
-        if (!cold->CurrentlyStopped) {
-            float stage = cold->CurrentNeedStage->value;
-
-            if (stage == 3) {
-                penPerc = 0.1f;
-            }
-            else if (stage == 4) {
-                penPerc = 0.25f;
-            }
-            else if (stage >= 5) {
-                penPerc = 0.50f;
-            }
-        }
-
-        return penPerc;
-    }
-
-
-#pragma endregion
-
-#pragma region BladeAndBlunt
-
-    float CalculateHealthPenaltyPercentBladeAndBlunt()
-    {
-        auto util    = Utility::GetSingleton();
-        auto penPerc = 0.0f;
-
-        if (util->handleInjuries && util->BnBInjury1) {
-            if ((util->MAG_InjuriesAndRest->value && util->MAG_InjuriesSMOnly->value == 0)
-                || ((util->MAG_InjuriesSMOnly->value == 0) && (util->MAG_InjuriesAndRest->value > 0) && util->IsSurvivalEnabled()))
-            {
-                if (Utility::GetPlayer()->HasSpell(util->BnBInjury1)) {
-                    penPerc += util->injury1AVPercent;
-                }
-                else if (Utility::GetPlayer()->HasSpell(util->BnBInjury2)) {
-                    penPerc += util->injury2AVPercent;
-                }
-                else if (Utility::GetPlayer()->HasSpell(util->BnBInjury3)) {
-                    penPerc += util->injury3AVPercent;
-                }
-            }
-        }
-        return penPerc;
-    }
-
-#pragma endregion
 
 #pragma region Utility
 
@@ -240,18 +78,54 @@ private:
     AvPenaltyHandler  staminaHandler;
     AvPenaltyHandler  healthHandler;
     AvPenaltyHandler  magickaHandler;
+    bool              continuousMode{ true };
+
+    NeedBase* GetNeedBase(Need need)
+    {
+        switch (need) {
+        case Need::Cold:
+            return NeedCold::GetSingleton();
+        case Need::Hunger:
+            return NeedHunger::GetSingleton();
+        case Need::Fatigue:
+            return NeedExhaustion::GetSingleton();
+        default:
+            return nullptr;
+        }
+    }
+
+    float GetNeedPenaltyFactor(PenaltyHandler handlerId, Need need)
+    {
+        if (need == Need::Custom) {
+            return Settings::GetSingleton()->GetNeedFactor(handlerId, need, CustomNeed::GetSingleton()->GetActiveRank());
+        }
+
+        auto* needBase = GetNeedBase(need);
+        if (!needBase || needBase->CurrentlyStopped) {
+            return 0.0f;
+        }
+
+        if (continuousMode) {
+            //In continuous mode Rank6 doubles as the need's impact weight on this AV:
+            //the continuous formula result (0..1) is scaled by it, so 0.0 disables this need for this AV.
+            return GetPenaltyPercentAmount(needBase) *
+                   Settings::GetSingleton()->GetNeedFactor(handlerId, need, static_cast<int>(kPenaltyRankCount));
+        }
+
+        return Settings::GetSingleton()->GetNeedFactor(handlerId, need, static_cast<int>(needBase->CurrentNeedStage->value) + 1);
+    }
+
+    float EvaluateHandlerPenalties(PenaltyHandler handlerId)
+    {
+        float total = 0.0f;
+        for (auto need : { Need::Hunger, Need::Cold, Need::Fatigue, Need::Custom }) {
+            total += GetNeedPenaltyFactor(handlerId, need);
+        }
+        return std::clamp(total, 0.0f, Utility::GetSingleton()->MaxAvPenaltyPercent);
+    }
 
     void ApplyHandler(const AvPenaltyHandler& handler)
     {
-        /*if (handler.associatedNeed)
-        {
-            if (handler.associatedNeed->NeedAvPenDisabled->value == 1.0f || handler.associatedNeed->CurrentlyStopped)
-            {
-                RemoveNeedAttributePenalty(handler.associatedNeed);
-                return;
-            }
-        }*/
-
         auto player   = Utility::GetPlayer();
         auto maxPenAv = GetMaxAttributeAv(handler.affectedAV, handler.trackedAV);
 
@@ -299,9 +173,7 @@ private:
         float penalty = 0.0f;
         if (!need->CurrentlyStopped)
         {
-            auto util    = Utility::GetSingleton();
-            penalty      = (need->CurrentNeedValue->value - need->NeedStage2->value - 1) / (need->NeedMaxValue->value - need->NeedStage2->value - 1);
-            penalty      = std::clamp(penalty, 0.0f, util->MaxAvPenaltyPercent);
+            penalty = (need->CurrentNeedValue->value - need->NeedStage2->value - 1) / (need->NeedMaxValue->value - need->NeedStage2->value - 1);
         }
 
         return penalty;

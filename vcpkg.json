@@ -6,7 +6,12 @@
   "features": {
     "commonlibsse-ng": {
       "description": "Dependencies of clib-ng",
-      "dependencies": [ "fmt", "directxtk", "rapidcsv", "spdlog"]
+      "dependencies": [
+      "fmt",
+      "directxtk",
+      "rapidcsv",
+       { "name": "spdlog", "default-features": false, "features": ["wchar"] }
+      ]
     }
   },
   "default-features": [ "commonlibsse-ng" ],

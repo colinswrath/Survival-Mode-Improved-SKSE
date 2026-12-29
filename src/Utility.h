@@ -141,13 +141,6 @@ public:
 	RE::SpellItem* Survival_abWarmthTorch;
 	RE::SpellItem* Survival_OverencumberedSpell;
 
-	RE::SpellItem* BnBInjury1;
-    RE::SpellItem* BnBInjury2;
-    RE::SpellItem* BnBInjury3;
-
-    RE::TESGlobal* MAG_InjuriesSMOnly;
-    RE::TESGlobal* MAG_InjuriesAndRest;
-
 	RE::SpellItem* Survival_DiseaseBrownRot;
 	RE::SpellItem* Survival_DiseaseGreenspore;
 	
@@ -248,14 +241,11 @@ public:
 	uintptr_t EnableFtAddress;
 	uintptr_t IsFtEnabledAddress;
 
-    ModVersion starfrostVer;
-
-	bool WasInOblivion = false;
+    bool WasInOblivion = false;
 	bool DisableFastTravel = true;
 	bool AutoStart = true;
 	bool DisableCarryWeightPenalty = false;
 	bool DisableDiseaseApplicator = false;
-	bool starfrostInstalled = false;
 	bool forceEnableFoodPoisoning = false;
 	bool forceUpdateGlobalValues = false;
 
@@ -269,10 +259,6 @@ public:
 
     const float MainUpdateInterval = 1.0f;
     const float AvUpdateInterval   = 0.5f;
-
-    float injury1AVPercent = 0.0f;
-    float injury2AVPercent = 0.0f;
-    float injury3AVPercent = 0.0f;
 
 	static Utility* GetSingleton()
 	{
