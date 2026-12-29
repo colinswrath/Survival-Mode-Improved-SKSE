@@ -26,8 +26,6 @@ public:
     const std::string transcendenceName             = "The Path of Transcendence.esp";
     const std::string brumaPluginName               = "BSHeartland.esm";
     const std::string wyrmstoothPluginName          = "Wyrmstooth.esp";
-    const std::string starfrostPluginName           = "Starfrost.esp";
-    const std::string bnbPluginName                 = "BladeAndBlunt.esp";
 
     static FormLoader* GetSingleton()
     {
@@ -63,7 +61,6 @@ public:
         hungerSystem->NeedPenaltyAV            = RE::ActorValue::kVariable02;
         hungerSystem->ActorValPenaltyAttribute = RE::ActorValue::kStamina;
         hungerSystem->NeedPenaltyUIGlobal      = dataHandler->LookupForm(RE::FormID(0x2EDF), updatePluginName)->As<RE::TESGlobal>();
-        hungerSystem->NeedAvPenDisabled        = dataHandler->LookupForm(RE::FormID(0xF2C), smiPluginName)->As<RE::TESGlobal>();
         hungerSystem->SMI_HungerRateMult       = dataHandler->LookupForm(RE::FormID(0x0B6F30), updatePluginName)->As<RE::TESGlobal>();
         hungerSystem->SMI_WerewolfHungerMult   = dataHandler->LookupForm(RE::FormID(0xF32), smiPluginName)->As<RE::TESGlobal>();
         hungerSystem->SMI_VampireHungerMult   = dataHandler->LookupForm(RE::FormID(0xF33), smiPluginName)->As<RE::TESGlobal>();
@@ -139,7 +136,6 @@ public:
         fatigueSystem->NeedPenaltyAV            = RE::ActorValue::kVariable03;
         fatigueSystem->ActorValPenaltyAttribute = RE::ActorValue::kMagicka;
         fatigueSystem->NeedPenaltyUIGlobal      = dataHandler->LookupForm(RE::FormID(0x2EE0), updatePluginName)->As<RE::TESGlobal>();
-        fatigueSystem->NeedAvPenDisabled        = dataHandler->LookupForm(RE::FormID(0xF2B), smiPluginName)->As<RE::TESGlobal>();
         fatigueSystem->SMI_ExhaustionRateMult   = dataHandler->LookupForm(RE::FormID(0x0B6F31), updatePluginName)->As<RE::TESGlobal>();
 
         fatigueSystem->WellRested = RE::TESForm::LookupByID(RE::FormID(0x000FB984))->As<RE::SpellItem>();
@@ -280,8 +276,6 @@ public:
         coldSystem->DLC1HunterHQWorld       = dataHandler->LookupForm(RE::FormID(0x1DB8), dgPluginName)->As<RE::TESWorldSpace>();
         coldSystem->Survival_HelpShown_Cold = dataHandler->LookupForm(RE::FormID(0x8E0), smEslPluginName)->As<RE::TESGlobal>();
         coldSystem->Survival_HelpColdHigh   = dataHandler->LookupForm(RE::FormID(0x944), smEslPluginName)->As<RE::BGSMessage>();
-
-        coldSystem->NeedAvPenDisabled = dataHandler->LookupForm(RE::FormID(0xF2A), smiPluginName)->As<RE::TESGlobal>();
     }
 
     void LoadMiscForms(RE::TESDataHandler* dataHandler)
@@ -548,35 +542,6 @@ public:
             if (campfire && !warmupList->HasForm(campfire)) {
                 warmupList->AddForm(campfire);
             }
-        }
-
-        //BnB/Starfrost
-        if (utility->LookupLoadedModByName(starfrostPluginName) || utility->LookupLoadedLightModByName(starfrostPluginName)) {
-            logger::info("Starfrost Installed");
-            utility->starfrostInstalled = true;
-            auto sfVerForm = dataHandler->LookupForm(RE::FormID(0xD82), starfrostPluginName);
-            float sfFloatVer            = 0.0f;
-            if (sfVerForm) {
-                auto sfVer = sfVerForm->As<RE::TESGlobal>();
-                sfFloatVer = sfVer->value;
-                logger::info("Current starfrost version from global {}", sfVer->value);
-            }
-
-            std::string sfStr           = std::to_string(sfFloatVer);
-            logger::info("Parsing starfrost version {}",sfStr);
-            auto        currentVersions = Utility::ParseVersionString(sfStr);
-            utility->starfrostVer       = ModVersion(currentVersions);
-
-            logger::info("Parsed starfrost version {}", utility->starfrostVer.getVersionAsString());
-        }
-
-        auto bnbInjury1 = dataHandler->LookupForm(RE::FormID(0x84A), bnbPluginName);
-        if (bnbInjury1) {
-            utility->BnBInjury1 = bnbInjury1->As<RE::SpellItem>();
-            utility->BnBInjury2 = dataHandler->LookupForm(RE::FormID(0x84B), bnbPluginName)->As<RE::SpellItem>();
-            utility->BnBInjury3 = dataHandler->LookupForm(RE::FormID(0x84D), bnbPluginName)->As<RE::SpellItem>();
-            utility->MAG_InjuriesSMOnly = dataHandler->LookupForm(RE::FormID(0x88E), bnbPluginName)->As<RE::TESGlobal>();
-            utility->MAG_InjuriesAndRest  = dataHandler->LookupForm(RE::FormID(0x83F), bnbPluginName)->As<RE::TESGlobal>();
         }
 
         if (utility->LookupLoadedLightModByName(campingEslPluginName)) {

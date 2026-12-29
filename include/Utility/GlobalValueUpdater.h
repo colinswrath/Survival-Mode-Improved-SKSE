@@ -22,7 +22,6 @@ public:
         float cachedColdMax;
         float cachedColdResistMax;
         bool  cachedColdShouldBeEnabled;
-        bool  cachedColdAVPenDisabled;
         float cachedColdAfflictionChance;
         float cachedColdRate;
     };
@@ -36,7 +35,6 @@ public:
         float cachedExhaustionStage5;
         float cachedExhaustionMax;
         bool  cachedExhaustionShouldBeEnabled;
-        bool  cachedExhaustionAVPenDisabled;
         float cachedExhaustionAfflictionChance;
         float cachedExhaustionRestorePerHour;
         float cachedExhaustionRate;
@@ -53,7 +51,6 @@ public:
         float cachedHungerStage5;
         float cachedHungerMax;
         bool cachedHungerShouldBeEnabled;
-        bool cachedHungerAVPenDisabled;
         float cachedHungerAfflictionChance;
         float cachedHungerRate;
         float cachedVampireHungerRateMult;
